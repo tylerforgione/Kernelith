@@ -1,13 +1,13 @@
-﻿using TerraFX.Interop.DirectX;
+﻿using System.Diagnostics;
+using System.Runtime.InteropServices;
+using System.Text;
+
+using TerraFX.Interop.DirectX;
 using TerraFX.Interop.Windows;
 
 using static TerraFX.Interop.DirectX.DirectX;
-using static TerraFX.Interop.Windows.Windows;
 using static TerraFX.Interop.DirectX.DXGI;
-
-using System.Diagnostics;
-using System.Runtime.InteropServices;
-using System.Text;
+using static TerraFX.Interop.Windows.Windows;
 
 namespace Kernelith.Runtime;
 
