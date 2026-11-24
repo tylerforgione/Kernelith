@@ -20,6 +20,11 @@ public sealed unsafe class GpuDevice : IDisposable
     public bool DebugLayerEnabled { get; }
     internal ID3D12Device* Native => _device.Get();
 
+    private ComPtr<ID3D12CommandQueue> _queue;
+    private ComPtr<ID3D12Fence> _fence;
+    private HANDLE _fenceEvent;
+    private ulong _lastSigned;
+
     public GpuDevice(GpuAdapter adapter, bool enableDebugLayer)
     {
         Adapter = adapter;
@@ -51,6 +56,12 @@ public sealed unsafe class GpuDevice : IDisposable
                     _infoQueue.Get()->SetBreakOnSeverity(D3D12_MESSAGE_SEVERITY.D3D12_MESSAGE_SEVERITY_ERROR, TRUE);
                 }
             }
+
+            var commandQueueDesc = new D3D12_COMMAND_QUEUE_DESC { Type = D3D12_COMMAND_LIST_TYPE.D3D12_COMMAND_LIST_TYPE_COMPUTE };
+            Check.ThrowIfFailed(_device.Get()->CreateCommandQueue(&commandQueueDesc, __uuidof<ID3D12CommandQueue>(), (void**)_queue.GetAddressOf()));
+
+            Check.ThrowIfFailed(_device.Get()->CreateFence(0, D3D12_FENCE_FLAGS.D3D12_FENCE_FLAG_NONE, __uuidof<ID3D12Fence>(), (void**)_fence.GetAddressOf()));
+            _fenceEvent = CreateEventW(null, FALSE, FALSE, null);
         }
         catch
         {
@@ -154,4 +165,21 @@ public sealed unsafe class GpuDevice : IDisposable
             WorkGraphsTier: o21.WorkGraphsTier
         );
     }
+
+    public ulong Signal()
+    {
+        ulong v = ++_lastSigned;
+        Check.ThrowIfFailed(_queue.Get()->Signal(_fence.Get(), v));
+        return v;
+    }
+
+    public void Wait(ulong value, uint timeoutMs = 10_000)
+    {
+        if (_fence.Get()->GetCompletedValue() >= value) return;
+        Check.ThrowIfFailed(_fence.Get()->SetEventOnCompletion(value, _fenceEvent));
+        if (WaitForSingleObject(_fenceEvent, timeoutMs) != WAIT.WAIT_OBJECT_0)
+            throw new TimeoutException($"GPU did not reach fence {value}; " + $"device removed reason: 0x{_device.Get()->GetDeviceRemovedReason().Value:X8}");
+    }
+
+    public void WaitIdle() => Wait(Signal());
 }
