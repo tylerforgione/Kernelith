@@ -99,4 +99,59 @@ public sealed unsafe class GpuDevice : IDisposable
         queue->ClearStoredMessages();
         return sb.ToString();
     }
+
+    private bool TryQuery<T>(D3D12_FEATURE feature, out T data) where T : unmanaged
+    {
+        T local = default;
+        bool ok = _device.Get()->CheckFeatureSupport(feature, &local, (uint)sizeof(T)).SUCCEEDED;
+        data = local;
+        return ok;
+    }
+
+
+    private D3D_FEATURE_LEVEL QueryMaxFeatureLevel()
+    {
+        D3D_FEATURE_LEVEL* levels = stackalloc D3D_FEATURE_LEVEL[] { D3D_FEATURE_LEVEL.D3D_FEATURE_LEVEL_12_2, D3D_FEATURE_LEVEL.D3D_FEATURE_LEVEL_12_1, D3D_FEATURE_LEVEL.D3D_FEATURE_LEVEL_12_0 };
+        var fl = new D3D12_FEATURE_DATA_FEATURE_LEVELS { NumFeatureLevels = 3, pFeatureLevelsRequested = levels };
+        Check.ThrowIfFailed(_device.Get()->CheckFeatureSupport(D3D12_FEATURE.D3D12_FEATURE_FEATURE_LEVELS, &fl, (uint)sizeof(D3D12_FEATURE_DATA_FEATURE_LEVELS)));
+        return fl.MaxSupportedFeatureLevel;
+    }
+
+    private D3D_SHADER_MODEL QueryShaderModel()
+    {
+        foreach (var sm in new[] { D3D_SHADER_MODEL.D3D_SHADER_MODEL_6_9, D3D_SHADER_MODEL.D3D_SHADER_MODEL_6_8,D3D_SHADER_MODEL.D3D_SHADER_MODEL_6_7,D3D_SHADER_MODEL.D3D_SHADER_MODEL_6_6,
+        D3D_SHADER_MODEL.D3D_SHADER_MODEL_6_5,D3D_SHADER_MODEL.D3D_SHADER_MODEL_6_4,D3D_SHADER_MODEL.D3D_SHADER_MODEL_6_3,D3D_SHADER_MODEL.D3D_SHADER_MODEL_6_2,D3D_SHADER_MODEL.D3D_SHADER_MODEL_6_1,
+        D3D_SHADER_MODEL.D3D_SHADER_MODEL_6_0})
+        {
+            var d = new D3D12_FEATURE_DATA_SHADER_MODEL { HighestShaderModel = sm };
+            if (_device.Get()->CheckFeatureSupport(D3D12_FEATURE.D3D12_FEATURE_SHADER_MODEL, &d, (uint)sizeof(D3D12_FEATURE_DATA_SHADER_MODEL)).SUCCEEDED) return d.HighestShaderModel;
+        }
+        return D3D_SHADER_MODEL.D3D_SHADER_MODEL_NONE;
+    }
+
+    public FeatureReport QueryFeatures()
+    {
+        TryQuery(D3D12_FEATURE.D3D12_FEATURE_D3D12_OPTIONS, out D3D12_FEATURE_DATA_D3D12_OPTIONS o0);
+        TryQuery(D3D12_FEATURE.D3D12_FEATURE_D3D12_OPTIONS1, out D3D12_FEATURE_DATA_D3D12_OPTIONS1 o1);
+        TryQuery(D3D12_FEATURE.D3D12_FEATURE_D3D12_OPTIONS4, out D3D12_FEATURE_DATA_D3D12_OPTIONS4 o4);
+        TryQuery(D3D12_FEATURE.D3D12_FEATURE_D3D12_OPTIONS9, out D3D12_FEATURE_DATA_D3D12_OPTIONS9 o9);
+        TryQuery(D3D12_FEATURE.D3D12_FEATURE_D3D12_OPTIONS11, out D3D12_FEATURE_DATA_D3D12_OPTIONS11 o11);
+        TryQuery(D3D12_FEATURE.D3D12_FEATURE_D3D12_OPTIONS21, out D3D12_FEATURE_DATA_D3D12_OPTIONS21 o21);
+
+        return new FeatureReport(
+            MaxFeatureLevel: QueryMaxFeatureLevel(),
+            ShaderModel: QueryShaderModel(),
+            WaveOps: o1.WaveOps != 0,
+            WaveLaneMin: o1.WaveLaneCountMin,
+            WaveLaneMax: o1.WaveLaneCountMax,
+            Int64ShaderOps: o1.Int64ShaderOps != 0,
+            DoublePrecision: o0.DoublePrecisionFloatShaderOps != 0,
+            ResourceBindingTier: o0.ResourceBindingTier,
+            Native16Bit: o4.Native16BitShaderOpsSupported != 0,
+            AtomicInt64Typed: o9.AtomicInt64OnTypedResourceSupported != 0,
+            GroupShared: o9.AtomicInt64OnGroupSharedSupported != 0,
+            AtomicInt64DescriptorHeap: o11.AtomicInt64OnDescriptorHeapResourceSupported != 0,
+            WorkGraphsTier: o21.WorkGraphsTier
+        );
+    }
 }
