@@ -18,4 +18,8 @@
     <Using Include="Xunit" />
   </ItemGroup>
 
+  <ItemGroup>
+    <ProjectReference Include="..\..\src\Kernelith.Runtime\Kernelith.Runtime.csproj" />
+  </ItemGroup>
+
 </Project>
