@@ -23,7 +23,10 @@ public sealed unsafe class GpuDevice : IDisposable
     private ComPtr<ID3D12CommandQueue> _queue;
     private ComPtr<ID3D12Fence> _fence;
     private HANDLE _fenceEvent;
-    private ulong _lastSigned;
+    private ulong _lastSignaled;
+
+    public ulong CompletedFenceValue => _fence.Get()->GetCompletedValue();
+    public ulong LastSignaledValue => _lastSignaled;
 
     public GpuDevice(GpuAdapter adapter, bool enableDebugLayer)
     {
@@ -62,6 +65,8 @@ public sealed unsafe class GpuDevice : IDisposable
 
             Check.ThrowIfFailed(_device.Get()->CreateFence(0, D3D12_FENCE_FLAGS.D3D12_FENCE_FLAG_NONE, __uuidof<ID3D12Fence>(), (void**)_fence.GetAddressOf()));
             _fenceEvent = CreateEventW(null, FALSE, FALSE, null);
+            if (_fenceEvent == HANDLE.NULL)
+                throw new System.ComponentModel.Win32Exception(Marshal.GetLastPInvokeError());
         }
         catch
         {
@@ -70,10 +75,28 @@ public sealed unsafe class GpuDevice : IDisposable
         }
     }
 
+    private bool _disposed;
+
     public void Dispose()
     {
-        _infoQueue.Dispose();
-        _device.Dispose();
+        if (_disposed) return;
+        _disposed = true;
+        try
+        {
+            if (_queue.Get() != null && _fence.Get() != null && _fenceEvent != HANDLE.NULL) WaitIdle();
+        }
+        finally
+        {
+            if (_fenceEvent != HANDLE.NULL)
+            {
+                CloseHandle(_fenceEvent);
+                _fenceEvent = HANDLE.NULL;
+            }
+            _fence.Dispose();
+            _queue.Dispose();
+            _infoQueue.Dispose();
+            _device.Dispose();
+        }
     }
 
     public string DrainMessages()
@@ -168,13 +191,14 @@ public sealed unsafe class GpuDevice : IDisposable
 
     public ulong Signal()
     {
-        ulong v = ++_lastSigned;
+        ulong v = ++_lastSignaled;
         Check.ThrowIfFailed(_queue.Get()->Signal(_fence.Get(), v));
         return v;
     }
 
     public void Wait(ulong value, uint timeoutMs = 10_000)
     {
+        ArgumentOutOfRangeException.ThrowIfGreaterThan(value, _lastSignaled);
         if (_fence.Get()->GetCompletedValue() >= value) return;
         Check.ThrowIfFailed(_fence.Get()->SetEventOnCompletion(value, _fenceEvent));
         if (WaitForSingleObject(_fenceEvent, timeoutMs) != WAIT.WAIT_OBJECT_0)
