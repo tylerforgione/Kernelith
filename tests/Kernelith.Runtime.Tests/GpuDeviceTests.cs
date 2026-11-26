@@ -55,4 +55,15 @@ public unsafe class GpuDeviceTests
         Assert.True(hr.FAILED);
         Assert.NotEqual(string.Empty, device.DrainMessages());
     }
+
+    [Fact]
+    public void Fence_WaitIdleCompletes()
+    {
+        using var device = new GpuDevice(PickAdapter(), enableDebugLayer: true);
+        device.WaitIdle();
+        device.WaitIdle();
+        Assert.Equal(2UL, device.LastSignaledValue);
+        Assert.Equal(device.LastSignaledValue, device.CompletedFenceValue);
+        Assert.Equal(string.Empty, device.DrainMessages());
+    }
 }
