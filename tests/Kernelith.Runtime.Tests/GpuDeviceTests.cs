@@ -10,18 +10,11 @@ namespace Kernelith.Runtime.Tests;
 [Trait("Category", "Gpu")]
 public unsafe class GpuDeviceTests
 {
-    private static GpuAdapter PickAdapter()
-    {
-        string? filter = Environment.GetEnvironmentVariable("KERNELITH_ADAPTER");
-        var all = GpuAdapter.Enumerate();
-        return filter is null ? all[0]
-             : all.First(a => a.Name.Contains(filter, StringComparison.OrdinalIgnoreCase));
-    }
 
     [Fact]
     public void Device_CreatesCleanly()
     {
-        using var device = new GpuDevice(PickAdapter(), enableDebugLayer: true);
+        using var device = new GpuDevice(TestGpu.Adapter, enableDebugLayer: true);
         Assert.True(device.DebugLayerEnabled, "Install Windows 'Graphics Tools'");
         Assert.True(device.QueryFeatures().ShaderModel >= D3D_SHADER_MODEL.D3D_SHADER_MODEL_6_0);
         Assert.Equal(string.Empty, device.DrainMessages());
@@ -30,7 +23,7 @@ public unsafe class GpuDeviceTests
     [Fact]
     public void DebugLayer_ReportsInvalidCalls()
     {
-        using var device = new GpuDevice(PickAdapter(), enableDebugLayer: true);
+        using var device = new GpuDevice(TestGpu.Adapter, enableDebugLayer: true);
 
         var heap = new D3D12_HEAP_PROPERTIES { Type = D3D12_HEAP_TYPE.D3D12_HEAP_TYPE_DEFAULT };
         var desc = new D3D12_RESOURCE_DESC
@@ -59,7 +52,7 @@ public unsafe class GpuDeviceTests
     [Fact]
     public void Fence_WaitIdleCompletes()
     {
-        using var device = new GpuDevice(PickAdapter(), enableDebugLayer: true);
+        using var device = new GpuDevice(TestGpu.Adapter, enableDebugLayer: true);
         device.WaitIdle();
         device.WaitIdle();
         Assert.Equal(2UL, device.LastSignaledValue);
