@@ -16,3 +16,12 @@ internal static class TestGpu
 
     public static GpuAdapter Adapter => _adapter.Value;
 }
+
+public sealed class GpuFixture : IDisposable
+{
+    public GpuDevice Device { get; } = new GpuDevice(TestGpu.Adapter, enableDebugLayer: true);
+    public void Dispose() => Device.Dispose();
+}
+
+[CollectionDefinition("Gpu")]
+public sealed class GpuCollection : ICollectionFixture<GpuFixture>;

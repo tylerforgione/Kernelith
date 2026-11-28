@@ -7,7 +7,7 @@ using static TerraFX.Interop.Windows.Windows;
 
 namespace Kernelith.Runtime.Tests;
 
-[Trait("Category", "Gpu")]
+[Collection("Gpu"), Trait("Category", "Gpu")]
 public unsafe class GpuDeviceTests
 {
 

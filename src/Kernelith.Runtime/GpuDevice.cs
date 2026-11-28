@@ -32,15 +32,7 @@ public sealed unsafe class GpuDevice : IDisposable
     {
         Adapter = adapter;
 
-        if (enableDebugLayer)
-        {
-            using ComPtr<ID3D12Debug> debug = default;
-            if (D3D12GetDebugInterface(__uuidof<ID3D12Debug>(), (void**)debug.GetAddressOf()).SUCCEEDED)
-            {
-                debug.Get()->EnableDebugLayer();
-                DebugLayerEnabled = true;
-            }
-        }
+        if (enableDebugLayer) DebugLayerEnabled = EnsureDebugLayer();
 
         try
         {
@@ -72,6 +64,21 @@ public sealed unsafe class GpuDevice : IDisposable
         {
             Dispose();
             throw;
+        }
+    }
+
+    private static readonly object s_debugLock = new();
+    private static bool s_debugLayerOn;
+
+    private static bool EnsureDebugLayer()
+    {
+        lock (s_debugLock)
+        {
+            if (s_debugLayerOn) return true;
+            using ComPtr<ID3D12Debug> debug = default;
+            if (D3D12GetDebugInterface(__uuidof<ID3D12Debug>(), (void**)debug.GetAddressOf()).FAILED) return false;
+            debug.Get()->EnableDebugLayer();
+            return s_debugLayerOn = true;
         }
     }
 

@@ -7,8 +7,8 @@ using static TerraFX.Interop.Windows.Windows;
 
 namespace Kernelith.Runtime.Tests;
 
-[Trait("Category", "Gpu")]
-public unsafe class GpuBufferTests
+[Collection("Gpu"), Trait("Category", "Gpu")]
+public unsafe class GpuBufferTests(GpuFixture gpu)
 {
     [Theory]
     [InlineData(GpuMemory.Default)]
@@ -16,7 +16,7 @@ public unsafe class GpuBufferTests
     [InlineData(GpuMemory.Readback)]
     public void Create_EachKind(GpuMemory memory)
     {
-        using var device = new GpuDevice(TestGpu.Adapter, true);
+        var device = gpu.Device;
         using var buf = new GpuBuffer(device, 4 * 1024 * 1024, memory);
 
         var expectedState = memory switch
