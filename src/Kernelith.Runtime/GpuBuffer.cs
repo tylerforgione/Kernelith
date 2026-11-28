@@ -32,6 +32,9 @@ public sealed unsafe class GpuBuffer : IDisposable
             _ => throw new ArgumentOutOfRangeException(nameof(memory))
         };
 
+        ArgumentOutOfRangeException.ThrowIfZero(sizeInBytes);
+        sizeInBytes = (sizeInBytes + 3) & ~3UL; // 4-bit alignment
+
         var desc = new D3D12_RESOURCE_DESC
         {
             Dimension = D3D12_RESOURCE_DIMENSION.D3D12_RESOURCE_DIMENSION_BUFFER,
@@ -56,18 +59,31 @@ public sealed unsafe class GpuBuffer : IDisposable
 
     public void Write<T>(ReadOnlySpan<T> data) where T : unmanaged
     {
+        if (Memory != GpuMemory.Upload) throw new InvalidOperationException($"Write requires an Upload buffer. Currently: {Memory}");
+
+        ulong bytes = (ulong)data.Length * (ulong)sizeof(T);
+        if (bytes > SizeInBytes) throw new ArgumentException($"{bytes} bytes cannot fit in a buffer of size {SizeInBytes}.", nameof(data));
+
         D3D12_RANGE noRead = default;
         void* p;
         Check.ThrowIfFailed(Native->Map(0, &noRead, &p));
+
         data.CopyTo(new Span<T>(p, data.Length));
         Native->Unmap(0, null);
     }
 
     public void Read<T>(Span<T> destination) where T : unmanaged
     {
+        if (Memory != GpuMemory.Readback) throw new InvalidOperationException($"Read requires a Readback buffer. Currently: {Memory}");
+
+        ulong bytes = (ulong)destination.Length * (ulong)sizeof(T);
+        if (bytes > SizeInBytes) throw new ArgumentException($"{bytes} bytes cannot fit in a buffer of size {SizeInBytes}.", nameof(destination));
+
         void* p;
-        Check.ThrowIfFailed(Native->Map(0, null, &p));
+        D3D12_RANGE r = new D3D12_RANGE { Begin = 0, End = (nuint)bytes };
+        Check.ThrowIfFailed(Native->Map(0, &r, &p));
         new ReadOnlySpan<T>(p, destination.Length).CopyTo(destination);
+
         D3D12_RANGE noWrite = default;
         Native->Unmap(0, &noWrite);
     }
