@@ -91,4 +91,46 @@ public unsafe class GpuBufferTests(GpuFixture gpu)
         Assert.Throws<ArgumentException>(() => buf.Write(new float[] { 32f, 100f }));
         Assert.Equal(string.Empty, device.DrainMessages());
     }
+
+    [Fact]
+    public void Read_FreshReadback_IsZero()
+    {
+        var device = gpu.Device;
+        using var buf = new GpuBuffer(device, 4096, GpuMemory.Readback);
+
+        var dst = new float[1024];
+        Array.Fill(dst, 123f);
+        buf.Read<float>(dst);
+
+        Assert.All(dst, v => Assert.Equal(0f, v));
+        Assert.Equal(string.Empty, device.DrainMessages());
+    }
+
+    [Theory]
+    [InlineData(GpuMemory.Default)]
+    [InlineData(GpuMemory.Upload)]
+    public void Read_WrongKind_Throws(GpuMemory memory)
+    {
+        var device = gpu.Device;
+        using var buf = new GpuBuffer(device, 4096, memory);
+
+        var dst = new float[1024];
+        Array.Fill(dst, 123f);
+
+        Assert.Throws<InvalidOperationException>(() => buf.Read<float>(dst));
+        Assert.Equal(string.Empty, device.DrainMessages());
+    }
+
+    [Fact]
+    public void Read_Oversized_Throws()
+    {
+        var device = gpu.Device;
+        using var buf = new GpuBuffer(device, 4096, GpuMemory.Readback);
+
+        var dst = new float[1025];
+        Array.Fill(dst, 123f);
+
+        Assert.Throws<ArgumentException>(() => buf.Read<float>(dst));
+        Assert.Equal(string.Empty, device.DrainMessages());
+    }
 }
