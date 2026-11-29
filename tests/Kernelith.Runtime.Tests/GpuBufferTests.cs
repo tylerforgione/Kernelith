@@ -32,4 +32,29 @@ public unsafe class GpuBufferTests(GpuFixture gpu)
         Assert.Equal(expectedState, buf.State);
         Assert.Equal(string.Empty, device.DrainMessages());
     }
+
+    [Fact]
+    public void Create_RoundsSizeUpTo4()
+    {
+        var device = gpu.Device;
+        using var buf = new GpuBuffer(device, 10, GpuMemory.Default);
+
+        Assert.Equal(12UL, buf.SizeInBytes);
+        Assert.Equal(string.Empty, device.DrainMessages());
+    }
+
+    [Fact]
+    public void Create_ZeroSize_Throws()
+    {
+        var device = gpu.Device;
+
+        Assert.Throws<ArgumentOutOfRangeException>(() => new GpuBuffer(device, 0, GpuMemory.Default));
+        Assert.Equal(string.Empty, device.DrainMessages());
+    }
+
+    [Fact]
+    public void Write_Upload_Succeeds()
+    {
+
+    }
 }
