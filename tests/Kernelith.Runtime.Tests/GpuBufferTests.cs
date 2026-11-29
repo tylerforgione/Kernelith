@@ -1,14 +1,9 @@
-using Kernelith.Runtime;
-
 using TerraFX.Interop.DirectX;
-using TerraFX.Interop.Windows;
-
-using static TerraFX.Interop.Windows.Windows;
 
 namespace Kernelith.Runtime.Tests;
 
 [Collection("Gpu"), Trait("Category", "Gpu")]
-public unsafe class GpuBufferTests(GpuFixture gpu)
+public class GpuBufferTests(GpuFixture gpu)
 {
     [Theory]
     [InlineData(GpuMemory.Default)]
