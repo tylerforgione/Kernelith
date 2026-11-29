@@ -55,6 +55,40 @@ public unsafe class GpuBufferTests(GpuFixture gpu)
     [Fact]
     public void Write_Upload_Succeeds()
     {
+        var device = gpu.Device;
 
+        const int n = 1_000_000;
+        var rng = new Random(87324);
+        var data = new float[n];
+        for (int i = 0; i < n; i++) data[i] = rng.NextSingle();
+
+        using var buf = new GpuBuffer(device, (ulong)n * sizeof(float), GpuMemory.Upload);
+        buf.Write<float>(data);
+
+        Assert.Equal(string.Empty, device.DrainMessages());
+    }
+
+    [Theory]
+    [InlineData(GpuMemory.Default)]
+    [InlineData(GpuMemory.Readback)]
+    public void Write_WrongKind_Throws(GpuMemory memory)
+    {
+        var device = gpu.Device;
+
+        using var buf = new GpuBuffer(device, sizeof(float), memory);
+
+        Assert.Throws<InvalidOperationException>(() => buf.Write(new float[] { 32f }));
+        Assert.Equal(string.Empty, device.DrainMessages());
+    }
+
+    [Fact]
+    public void Write_Oversized_Throws()
+    {
+        var device = gpu.Device;
+
+        using var buf = new GpuBuffer(device, sizeof(float), GpuMemory.Upload);
+
+        Assert.Throws<ArgumentException>(() => buf.Write(new float[] { 32f, 100f }));
+        Assert.Equal(string.Empty, device.DrainMessages());
     }
 }
