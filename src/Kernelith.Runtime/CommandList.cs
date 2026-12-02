@@ -68,7 +68,7 @@ public sealed unsafe class CommandList : IDisposable
 
     public void Dispose()
     {
+        _list.Dispose();
         _allocator.Dispose();
-        _device.Dispose();
     }
 }
