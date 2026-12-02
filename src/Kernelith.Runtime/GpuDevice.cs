@@ -21,6 +21,7 @@ public sealed unsafe class GpuDevice : IDisposable
     internal ID3D12Device* Native => _device.Get();
 
     private ComPtr<ID3D12CommandQueue> _queue;
+    internal ID3D12CommandQueue* Queue => _queue.Get();
     private ComPtr<ID3D12Fence> _fence;
     private HANDLE _fenceEvent;
     private ulong _lastSignaled;
@@ -90,7 +91,7 @@ public sealed unsafe class GpuDevice : IDisposable
         _disposed = true;
         try
         {
-            if (_queue.Get() != null && _fence.Get() != null && _fenceEvent != HANDLE.NULL) WaitIdle();
+            if (Queue != null && _fence.Get() != null && _fenceEvent != HANDLE.NULL) WaitIdle();
         }
         finally
         {
@@ -199,7 +200,7 @@ public sealed unsafe class GpuDevice : IDisposable
     public ulong Signal()
     {
         ulong v = ++_lastSignaled;
-        Check.ThrowIfFailed(_queue.Get()->Signal(_fence.Get(), v));
+        Check.ThrowIfFailed(Queue->Signal(_fence.Get(), v));
         return v;
     }
 

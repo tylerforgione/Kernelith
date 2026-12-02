@@ -1,0 +1,74 @@
+using TerraFX.Interop.DirectX;
+using TerraFX.Interop.Windows;
+
+using static TerraFX.Interop.Windows.Windows;
+using static TerraFX.Interop.DirectX.D3D12;
+
+namespace Kernelith.Runtime;
+
+public sealed unsafe class CommandList : IDisposable
+{
+    private readonly GpuDevice _device;
+    private ComPtr<ID3D12CommandAllocator> _allocator;
+    private ComPtr<ID3D12GraphicsCommandList> _list;
+    private readonly HashSet<GpuBuffer> _touched = new();
+
+    public CommandList(GpuDevice device)
+    {
+        _device = device;
+
+        Check.ThrowIfFailed(_device.Native->CreateCommandAllocator(D3D12_COMMAND_LIST_TYPE.D3D12_COMMAND_LIST_TYPE_COMPUTE,
+                                                                    __uuidof<ID3D12CommandAllocator>(), (void**)_allocator.GetAddressOf()));
+        Check.ThrowIfFailed(_device.Native->CreateCommandList(0, D3D12_COMMAND_LIST_TYPE.D3D12_COMMAND_LIST_TYPE_COMPUTE, _allocator.Get(),
+                                                                null, __uuidof<ID3D12GraphicsCommandList>(), (void**)_list.GetAddressOf()));
+        Check.ThrowIfFailed(_list.Get()->Close()); // gets created open
+    }
+
+    public void Begin() { Check.ThrowIfFailed(_allocator.Get()->Reset()); _list.Get()->Reset(_allocator.Get(), null); }
+
+    public void Transition(GpuBuffer buf, D3D12_RESOURCE_STATES to)
+    {
+        if (buf.State == to) return;
+
+        var b = new D3D12_RESOURCE_BARRIER
+        {
+            Type = D3D12_RESOURCE_BARRIER_TYPE.D3D12_RESOURCE_BARRIER_TYPE_TRANSITION
+        };
+
+        b.Transition.pResource = buf.Native;
+        b.Transition.StateBefore = buf.State;
+        b.Transition.StateAfter = to;
+        b.Transition.Subresource = D3D12_RESOURCE_BARRIER_ALL_SUBRESOURCES;
+
+        _list.Get()->ResourceBarrier(1, &b);
+        buf.State = to;
+        _touched.Add(buf);
+    }
+
+    public void Copy(GpuBuffer dst, GpuBuffer src, ulong bytes)
+    {
+        if (bytes > dst.SizeInBytes || bytes > src.SizeInBytes)
+            throw new ArgumentOutOfRangeException(nameof(bytes),
+                $"Copy of {bytes} bytes exceeds buffer size (src {src.Memory} {src.SizeInBytes} B, dst {dst.Memory} {dst.SizeInBytes} B).");
+        _list.Get()->CopyBufferRegion(dst.Native, 0, src.Native, 0, bytes);
+    }
+
+    public void Submit()
+    {
+        Check.ThrowIfFailed(_list.Get()->Close());
+
+        var l = (ID3D12CommandList*)_list.Get(); // cannot implicitly cast structs
+
+        _device.Queue->ExecuteCommandLists(1, &l);
+        _device.WaitIdle();
+
+        foreach (var buf in _touched) buf.State = D3D12_RESOURCE_STATES.D3D12_RESOURCE_STATE_COMMON;
+        _touched.Clear();
+    }
+
+    public void Dispose()
+    {
+        _allocator.Dispose();
+        _device.Dispose();
+    }
+}
