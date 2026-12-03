@@ -1,0 +1,16 @@
+<!-- Directory.Build.targets (repo root, next to Directory.Build.props) -->
+<Project>
+  <PropertyGroup>
+    <DxcVersion>1.9.2609.5</DxcVersion>
+    <DxcBinDir>$(NuGetPackageRoot)microsoft.direct3d.dxc\$(DxcVersion)\build\native\bin\x64\</DxcBinDir>
+  </PropertyGroup>
+
+  <ItemGroup Condition="Exists('$(DxcBinDir)dxcompiler.dll')">
+    <None Include="$(DxcBinDir)dxcompiler.dll;$(DxcBinDir)dxil.dll"
+          Link="%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" Visible="false" />
+  </ItemGroup>
+
+  <Target Name="CheckDxc" BeforeTargets="Build" Condition="!Exists('$(DxcBinDir)dxcompiler.dll')">
+    <Warning Text="DXC not found at '$(DxcBinDir)'. Run 'dotnet restore', and check DxcVersion matches the package version." />
+  </Target>
+</Project>
