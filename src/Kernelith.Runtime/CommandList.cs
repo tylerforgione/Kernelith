@@ -15,13 +15,21 @@ public sealed unsafe class CommandList : IDisposable
 
     public CommandList(GpuDevice device)
     {
-        _device = device;
+        try
+        {
+            _device = device;
 
-        Check.ThrowIfFailed(_device.Native->CreateCommandAllocator(D3D12_COMMAND_LIST_TYPE.D3D12_COMMAND_LIST_TYPE_COMPUTE,
-                                                                    __uuidof<ID3D12CommandAllocator>(), (void**)_allocator.GetAddressOf()));
-        Check.ThrowIfFailed(_device.Native->CreateCommandList(0, D3D12_COMMAND_LIST_TYPE.D3D12_COMMAND_LIST_TYPE_COMPUTE, _allocator.Get(),
-                                                                null, __uuidof<ID3D12GraphicsCommandList>(), (void**)_list.GetAddressOf()));
-        Check.ThrowIfFailed(_list.Get()->Close()); // gets created open
+            Check.ThrowIfFailed(_device.Native->CreateCommandAllocator(D3D12_COMMAND_LIST_TYPE.D3D12_COMMAND_LIST_TYPE_COMPUTE,
+                                                                        __uuidof<ID3D12CommandAllocator>(), (void**)_allocator.GetAddressOf()));
+            Check.ThrowIfFailed(_device.Native->CreateCommandList(0, D3D12_COMMAND_LIST_TYPE.D3D12_COMMAND_LIST_TYPE_COMPUTE, _allocator.Get(),
+                                                                    null, __uuidof<ID3D12GraphicsCommandList>(), (void**)_list.GetAddressOf()));
+            Check.ThrowIfFailed(_list.Get()->Close()); // gets created open
+        }
+        catch
+        {
+            Dispose();
+            throw;
+        }
     }
 
     public void Begin() { Check.ThrowIfFailed(_allocator.Get()->Reset()); _list.Get()->Reset(_allocator.Get(), null); }
