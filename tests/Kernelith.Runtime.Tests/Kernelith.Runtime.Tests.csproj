@@ -22,4 +22,10 @@
     <ProjectReference Include="..\..\src\Kernelith.Runtime\Kernelith.Runtime.csproj" />
   </ItemGroup>
 
+  <ItemGroup>
+    <None Include="..\..\shaders\**\*.hlsl"
+        Link="Shaders\%(RecursiveDir)%(Filename)%(Extension)"
+        CopyToOutputDirectory="PreserveNewest" />
+  </ItemGroup>
+
 </Project>

@@ -1,8 +1,8 @@
 using TerraFX.Interop.DirectX;
 using TerraFX.Interop.Windows;
 
-using static TerraFX.Interop.Windows.Windows;
 using static TerraFX.Interop.DirectX.D3D12;
+using static TerraFX.Interop.Windows.Windows;
 
 namespace Kernelith.Runtime;
 
