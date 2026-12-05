@@ -15,6 +15,7 @@ public sealed unsafe class GpuDevice : IDisposable
 {
     private ComPtr<ID3D12Device> _device;
     private ComPtr<ID3D12InfoQueue> _infoQueue;
+    private ComPtr<ID3D12Device16> _device16;
 
     public GpuAdapter Adapter { get; }
     public bool DebugLayerEnabled { get; }
@@ -46,16 +47,11 @@ public sealed unsafe class GpuDevice : IDisposable
 
             Check.ThrowIfFailed(d3d->CreateDevice((IUnknown*)dxgiAdapter.Get(), D3D_FEATURE_LEVEL.D3D_FEATURE_LEVEL_12_0, __uuidof<ID3D12Device>(), (void**)_device.GetAddressOf()));
 
+            _device.Get()->QueryInterface(__uuidof<ID3D12Device16>(), (void**)_device16.GetAddressOf());  // ok if it fails... CheckFeature falls back
+
             if (DebugLayerEnabled &&
                 _device.Get()->QueryInterface(__uuidof<ID3D12InfoQueue>(), (void**)_infoQueue.GetAddressOf()).SUCCEEDED)
             {
-                // #989: "use CheckFeatureSupport1". TerraFX lacks ID3D12Device16, and we want unclamped caps.
-                D3D12_MESSAGE_ID* deny = stackalloc D3D12_MESSAGE_ID[] { (D3D12_MESSAGE_ID)989 };
-                var filter = new D3D12_INFO_QUEUE_FILTER();
-                filter.DenyList.NumIDs = 1;
-                filter.DenyList.pIDList = deny;
-                Check.ThrowIfFailed(_infoQueue.Get()->AddStorageFilterEntries(&filter));
-
                 if (Debugger.IsAttached)
                     _infoQueue.Get()->SetBreakOnSeverity(D3D12_MESSAGE_SEVERITY.D3D12_MESSAGE_SEVERITY_ERROR, TRUE);
             }
@@ -74,6 +70,11 @@ public sealed unsafe class GpuDevice : IDisposable
             throw;
         }
     }
+
+    private HRESULT CheckFeature(D3D12_FEATURE feature, void* data, uint size) =>
+    _device16.Get() != null
+        ? _device16.Get()->CheckFeatureSupport1(feature, data, size, D3D12Runtime.AgilitySdkVersion)
+        : _device.Get()->CheckFeatureSupport(feature, data, size);
 
     private bool _disposed;
 
@@ -95,6 +96,7 @@ public sealed unsafe class GpuDevice : IDisposable
             _fence.Dispose();
             _queue.Dispose();
             _infoQueue.Dispose();
+            _device16.Dispose();
             _device.Dispose();
         }
     }
@@ -137,7 +139,7 @@ public sealed unsafe class GpuDevice : IDisposable
     private bool TryQuery<T>(D3D12_FEATURE feature, out T data) where T : unmanaged
     {
         T local = default;
-        bool ok = _device.Get()->CheckFeatureSupport(feature, &local, (uint)sizeof(T)).SUCCEEDED;
+        bool ok = CheckFeature(feature, &local, (uint)sizeof(T)).SUCCEEDED;
         data = local;
         return ok;
     }
@@ -147,7 +149,7 @@ public sealed unsafe class GpuDevice : IDisposable
     {
         D3D_FEATURE_LEVEL* levels = stackalloc D3D_FEATURE_LEVEL[] { D3D_FEATURE_LEVEL.D3D_FEATURE_LEVEL_12_2, D3D_FEATURE_LEVEL.D3D_FEATURE_LEVEL_12_1, D3D_FEATURE_LEVEL.D3D_FEATURE_LEVEL_12_0 };
         var fl = new D3D12_FEATURE_DATA_FEATURE_LEVELS { NumFeatureLevels = 3, pFeatureLevelsRequested = levels };
-        Check.ThrowIfFailed(_device.Get()->CheckFeatureSupport(D3D12_FEATURE.D3D12_FEATURE_FEATURE_LEVELS, &fl, (uint)sizeof(D3D12_FEATURE_DATA_FEATURE_LEVELS)));
+        Check.ThrowIfFailed(CheckFeature(D3D12_FEATURE.D3D12_FEATURE_FEATURE_LEVELS, &fl, (uint)sizeof(D3D12_FEATURE_DATA_FEATURE_LEVELS)));
         return fl.MaxSupportedFeatureLevel;
     }
 
@@ -158,7 +160,7 @@ public sealed unsafe class GpuDevice : IDisposable
         D3D_SHADER_MODEL.D3D_SHADER_MODEL_6_0})
         {
             var d = new D3D12_FEATURE_DATA_SHADER_MODEL { HighestShaderModel = sm };
-            if (_device.Get()->CheckFeatureSupport(D3D12_FEATURE.D3D12_FEATURE_SHADER_MODEL, &d, (uint)sizeof(D3D12_FEATURE_DATA_SHADER_MODEL)).SUCCEEDED) return d.HighestShaderModel;
+            if (CheckFeature(D3D12_FEATURE.D3D12_FEATURE_SHADER_MODEL, &d, (uint)sizeof(D3D12_FEATURE_DATA_SHADER_MODEL)).SUCCEEDED) return d.HighestShaderModel;
         }
         return D3D_SHADER_MODEL.D3D_SHADER_MODEL_NONE;
     }
