@@ -13,4 +13,16 @@
   <Target Name="CheckDxc" BeforeTargets="Build" Condition="!Exists('$(DxcBinDir)dxcompiler.dll')">
     <Warning Text="DXC not found at '$(DxcBinDir)'. Run 'dotnet restore', and check DxcVersion matches the package version." />
   </Target>
+
+  <PropertyGroup>
+    <AgilityVersion>1.621.0</AgilityVersion>
+  <AgilityBinDir>$(NuGetPackageRoot)microsoft.direct3d.d3d12\$(AgilityVersion)\build\native\bin\x64\</AgilityBinDir>
+  </PropertyGroup>
+  <ItemGroup Condition="Exists('$(AgilityBinDir)D3D12Core.dll')">
+    <None Include="$(AgilityBinDir)D3D12Core.dll;$(AgilityBinDir)d3d12SDKLayers.dll"
+          Link="D3D12\%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" Visible="false" />
+  </ItemGroup>
+  <Target Name="CheckAgility" BeforeTargets="Build" Condition="!Exists('$(AgilityBinDir)D3D12Core.dll')">
+    <Warning Text="Agility SDK not found at '$(AgilityBinDir)'." />
+  </Target>
 </Project>

@@ -33,7 +33,8 @@ public sealed unsafe class GpuDevice : IDisposable
     {
         Adapter = adapter;
 
-        if (enableDebugLayer) DebugLayerEnabled = EnsureDebugLayer();
+        var d3d = D3D12Runtime.GetFactory(enableDebugLayer, out bool debugOn);
+        DebugLayerEnabled = debugOn;
 
         try
         {
@@ -43,14 +44,20 @@ public sealed unsafe class GpuDevice : IDisposable
             using ComPtr<IDXGIAdapter1> dxgiAdapter = default;
             Check.ThrowIfFailed(factory.Get()->EnumAdapterByLuid(adapter.Luid, __uuidof<IDXGIAdapter1>(), (void**)dxgiAdapter.GetAddressOf()));
 
-            Check.ThrowIfFailed(D3D12CreateDevice((IUnknown*)dxgiAdapter.Get(), D3D_FEATURE_LEVEL.D3D_FEATURE_LEVEL_12_0, __uuidof<ID3D12Device>(), (void**)_device.GetAddressOf()));
+            Check.ThrowIfFailed(d3d->CreateDevice((IUnknown*)dxgiAdapter.Get(), D3D_FEATURE_LEVEL.D3D_FEATURE_LEVEL_12_0, __uuidof<ID3D12Device>(), (void**)_device.GetAddressOf()));
 
-            if (DebugLayerEnabled)
+            if (DebugLayerEnabled &&
+                _device.Get()->QueryInterface(__uuidof<ID3D12InfoQueue>(), (void**)_infoQueue.GetAddressOf()).SUCCEEDED)
             {
-                if (_device.Get()->QueryInterface(__uuidof<ID3D12InfoQueue>(), (void**)_infoQueue.GetAddressOf()).SUCCEEDED && Debugger.IsAttached)
-                {
+                // #989: "use CheckFeatureSupport1". TerraFX lacks ID3D12Device16, and we want unclamped caps.
+                D3D12_MESSAGE_ID* deny = stackalloc D3D12_MESSAGE_ID[] { (D3D12_MESSAGE_ID)989 };
+                var filter = new D3D12_INFO_QUEUE_FILTER();
+                filter.DenyList.NumIDs = 1;
+                filter.DenyList.pIDList = deny;
+                Check.ThrowIfFailed(_infoQueue.Get()->AddStorageFilterEntries(&filter));
+
+                if (Debugger.IsAttached)
                     _infoQueue.Get()->SetBreakOnSeverity(D3D12_MESSAGE_SEVERITY.D3D12_MESSAGE_SEVERITY_ERROR, TRUE);
-                }
             }
 
             var commandQueueDesc = new D3D12_COMMAND_QUEUE_DESC { Type = D3D12_COMMAND_LIST_TYPE.D3D12_COMMAND_LIST_TYPE_COMPUTE };
@@ -65,21 +72,6 @@ public sealed unsafe class GpuDevice : IDisposable
         {
             Dispose();
             throw;
-        }
-    }
-
-    private static readonly object s_debugLock = new();
-    private static bool s_debugLayerOn;
-
-    private static bool EnsureDebugLayer()
-    {
-        lock (s_debugLock)
-        {
-            if (s_debugLayerOn) return true;
-            using ComPtr<ID3D12Debug> debug = default;
-            if (D3D12GetDebugInterface(__uuidof<ID3D12Debug>(), (void**)debug.GetAddressOf()).FAILED) return false;
-            debug.Get()->EnableDebugLayer();
-            return s_debugLayerOn = true;
         }
     }
 

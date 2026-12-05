@@ -1,4 +1,6 @@
-﻿using Kernelith.Runtime;
+﻿using System.Diagnostics;
+
+using Kernelith.Runtime;
 
 // 1. List every adapter
 var adapters = GpuAdapter.Enumerate();
@@ -27,6 +29,10 @@ Console.WriteLine($"\nUsing: {chosen.Name}");
 using var device = new GpuDevice(chosen, enableDebugLayer: true);
 if (!device.DebugLayerEnabled)
     Console.WriteLine("warning: D3D12 debug layer unavailable (install Windows 'Graphics Tools')");
+
+var core = Process.GetCurrentProcess().Modules.Cast<ProcessModule>()
+.FirstOrDefault(m => m.ModuleName.Equals("D3D12Core.dll", StringComparison.OrdinalIgnoreCase));
+Console.WriteLine($"D3D12Core: {core?.FileName} ({core?.FileVersionInfo.FileVersion})");
 
 // 4. Feature report, one property per line
 var report = device.QueryFeatures();
