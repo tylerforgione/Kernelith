@@ -1,15 +1,14 @@
+using static Kernelith.Runtime.Tests.TestShaders;
+
 namespace Kernelith.Runtime.Tests;
 
 public class ShaderCompilerTests
 {
-    private static string LoadShader(string name) =>
-        File.ReadAllText(Path.Combine(AppContext.BaseDirectory, "Shaders", name));
-
     [Fact]
     public void Compile_VectorAdd_ProducesDxil()
     {
         using var dxc = new ShaderCompiler();
-        byte[] dxil = dxc.Compile(LoadShader("vector_add.hlsl"), "main", "cs_6_5", sourceName: "vector_add.hlsl");
+        byte[] dxil = dxc.Compile(Load("vector_add.hlsl"), "main", "cs_6_5", sourceName: "vector_add.hlsl");
 
         Assert.True(dxil.Length > 4);
         Assert.Equal("DXBC"u8.ToArray(), dxil[..4]);    // container magic, even for DXIL

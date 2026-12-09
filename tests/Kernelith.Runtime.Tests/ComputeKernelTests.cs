@@ -2,19 +2,18 @@ using System.Runtime.InteropServices;
 
 using TerraFX.Interop.DirectX;
 
+using static Kernelith.Runtime.Tests.TestShaders;
+
 namespace Kernelith.Runtime.Tests;
 
 [Collection("Gpu"), Trait("Category", "Gpu")]
 public class ComputeKernelTests(GpuFixture gpu)
 {
-    private static string LoadShader(string name) =>
-        File.ReadAllText(Path.Combine(AppContext.BaseDirectory, "Shaders", name));
-
     [Fact]
     public void Create_VectorAdd_Succeeds()
     {
         using var dxc = new ShaderCompiler();
-        byte[] dxil = dxc.Compile(LoadShader("vector_add.hlsl"), "main", "cs_6_5", sourceName: "vector_add.hlsl");
+        byte[] dxil = dxc.Compile(Load("vector_add.hlsl"), "main", "cs_6_5", sourceName: "vector_add.hlsl");
 
         using var kernel = new ComputeKernel(gpu.Device, dxil);
 
@@ -35,6 +34,4 @@ public class ComputeKernelTests(GpuFixture gpu)
         Assert.ThrowsAny<Exception>(() => new ComputeKernel(gpu.Device, dxil));
         gpu.Device.DrainMessages();
     }
-
-
 }
