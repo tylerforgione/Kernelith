@@ -79,4 +79,16 @@ public sealed unsafe class CommandList : IDisposable
         _list.Dispose();
         _allocator.Dispose();
     }
+
+    public void DispatchVectorAdd(ComputeKernel k, GpuBuffer a, GpuBuffer b, GpuBuffer c, uint n, uint groupSize = 256)
+    {
+        var list = _list.Get();
+        list->SetComputeRootSignature(k.RootSignature);
+        list->SetPipelineState(k.Pipeline);
+        list->SetComputeRootShaderResourceView(0, a.GpuAddress);
+        list->SetComputeRootShaderResourceView(1, b.GpuAddress);
+        list->SetComputeRootUnorderedAccessView(2, c.GpuAddress);
+        list->SetComputeRoot32BitConstant(3, n, 0);
+        list->Dispatch((n + groupSize - 1) / groupSize, 1, 1);
+    }
 }

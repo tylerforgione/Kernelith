@@ -15,6 +15,7 @@ public sealed unsafe class GpuBuffer : IDisposable
     public GpuMemory Memory { get; }
     internal ID3D12Resource* Native => _resource.Get();
     internal D3D12_RESOURCE_STATES State { get; set; }
+    internal ulong GpuAddress => _resource.Get()->GetGPUVirtualAddress();
 
     public GpuBuffer(GpuDevice device, ulong sizeInBytes, GpuMemory memory)
     {
