@@ -1,9 +1,9 @@
 using TerraFX.Interop.DirectX;
 using TerraFX.Interop.Windows;
 
+using static TerraFX.Interop.DirectX.DirectX;
 using static TerraFX.Interop.Windows.CLSID;
 using static TerraFX.Interop.Windows.Windows;
-using static TerraFX.Interop.DirectX.DirectX;
 
 namespace Kernelith.Runtime;
 
