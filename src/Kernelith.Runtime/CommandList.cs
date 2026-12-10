@@ -91,4 +91,10 @@ public sealed unsafe class CommandList : IDisposable
         list->SetComputeRoot32BitConstant(3, n, 0);
         list->Dispatch((n + groupSize - 1) / groupSize, 1, 1);
     }
+
+    public void Timestamp(GpuTimer t, uint index)
+        => _list.Get()->EndQuery(t.Heap, D3D12_QUERY_TYPE.D3D12_QUERY_TYPE_TIMESTAMP, index);
+
+    public void ResolveTimestamps(GpuTimer t, uint count)
+        => _list.Get()->ResolveQueryData(t.Heap, D3D12_QUERY_TYPE.D3D12_QUERY_TYPE_TIMESTAMP, 0, count, t.Readback.Native, 0);
 }
