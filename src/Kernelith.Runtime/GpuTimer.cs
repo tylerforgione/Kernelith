@@ -23,7 +23,8 @@ public sealed unsafe class GpuTimer : IDisposable
             Capacity = count;
 
             ulong frequency = 0;
-            TicksPerSecond = device.Queue->GetTimestampFrequency(&frequency);
+            Check.ThrowIfFailed(device.Queue->GetTimestampFrequency(&frequency));
+            TicksPerSecond = frequency;
 
             var desc = new D3D12_QUERY_HEAP_DESC { Type = D3D12_QUERY_HEAP_TYPE.D3D12_QUERY_HEAP_TYPE_TIMESTAMP, Count = Capacity, NodeMask = 0 };
             Check.ThrowIfFailed(device.Native->CreateQueryHeap(&desc, __uuidof<ID3D12QueryHeap>(), (void**)_heap.GetAddressOf()));
