@@ -97,4 +97,14 @@ public sealed unsafe class CommandList : IDisposable
 
     public void ResolveTimestamps(GpuTimer t, uint count)
         => _list.Get()->ResolveQueryData(t.Heap, D3D12_QUERY_TYPE.D3D12_QUERY_TYPE_TIMESTAMP, 0, count, t.Readback.Native, 0);
+
+    public void UavBarrier(GpuBuffer buffer)
+    {
+        var barrier = new D3D12_RESOURCE_BARRIER { Type = D3D12_RESOURCE_BARRIER_TYPE.D3D12_RESOURCE_BARRIER_TYPE_UAV };
+        barrier.UAV.pResource = buffer.Native;
+        _list.Get()->ResourceBarrier(1, &barrier);
+    }
+
+    static double Pct(double[] sorted, double p) =>
+        sorted[Math.Clamp((int)Math.Ceiling(p * sorted.Length) - 1, 0, sorted.Length - 1)];
 }

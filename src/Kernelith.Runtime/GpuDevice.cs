@@ -19,6 +19,7 @@ public sealed unsafe class GpuDevice : IDisposable
 
     public GpuAdapter Adapter { get; }
     public bool DebugLayerEnabled { get; }
+    public uint AgilitySdkVersion => D3D12Runtime.AgilitySdkVersion;
     internal ID3D12Device* Native => _device.Get();
 
     private ComPtr<ID3D12CommandQueue> _queue;
