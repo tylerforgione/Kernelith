@@ -3,7 +3,7 @@ using TerraFX.Interop.DirectX;
 namespace Kernelith.Runtime.Tests;
 
 [Collection("Gpu"), Trait("Category", "Gpu")]
-public class GpuTimerTests(GpuFixture gpu)
+public class GpuTimerTests(GpuFixture gpu, ITestOutputHelper output)
 {
     [Fact]
     public void Timestamps_AroundDispatch_ArePositiveAndSane()
@@ -33,6 +33,7 @@ public class GpuTimerTests(GpuFixture gpu)
         ulong[] t = timer.ReadTicks(2);
         double ms = timer.ToMilliseconds(t[0], t[1]);
 
+        output.WriteLine($"vector_add 1M: {ms:F4} ms");
         Assert.True(timer.TicksPerSecond > 0);
         Assert.True(t[1] > t[0], $"end {t[1]} <= start {t[0]}");
         Assert.InRange(ms, 0.0, 1000.0);
