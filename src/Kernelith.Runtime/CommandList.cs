@@ -82,14 +82,39 @@ public sealed unsafe class CommandList : IDisposable
 
     public void DispatchVectorAdd(ComputeKernel k, GpuBuffer a, GpuBuffer b, GpuBuffer c, uint n, uint groupSize = 256)
     {
+        uint groups = Math.Min((n + 255) / 256, 65535u);
+
         var list = _list.Get();
         list->SetComputeRootSignature(k.RootSignature);
         list->SetPipelineState(k.Pipeline);
         list->SetComputeRootShaderResourceView(0, a.GpuAddress);
         list->SetComputeRootShaderResourceView(1, b.GpuAddress);
         list->SetComputeRootUnorderedAccessView(2, c.GpuAddress);
-        list->SetComputeRoot32BitConstant(3, n, 0);
-        list->Dispatch((n + groupSize - 1) / groupSize, 1, 1);
+        uint* constants = stackalloc uint[] { n, groups };
+        list->SetComputeRoot32BitConstants(3, 2, constants, 0);
+        list->Dispatch(groups, 1, 1);
+    }
+
+    public const uint ReduceGroupSize = 256;
+    public const uint ReduceMaxGroups = 1024;
+
+    public static uint ReduceGroupCount(uint n) =>
+        Math.Min((n + ReduceGroupSize - 1) / ReduceGroupSize, ReduceMaxGroups);
+
+    public void DispatchReduce(ComputeKernel k, GpuBuffer input, GpuBuffer partials, uint n)
+    {
+        uint groups = ReduceGroupCount(n);
+        if (partials.SizeInBytes < groups * sizeof(float))
+            throw new ArgumentException($"Partials needs {groups} floats, has {partials.SizeInBytes / 4}.", nameof(partials));
+
+        var list = _list.Get();
+        list->SetComputeRootSignature(k.RootSignature);
+        list->SetPipelineState(k.Pipeline);
+        list->SetComputeRootShaderResourceView(0, input.GpuAddress);
+        list->SetComputeRootUnorderedAccessView(1, partials.GpuAddress);
+        uint* c = stackalloc uint[] { n, groups };
+        list->SetComputeRoot32BitConstants(2, 2, c, 0);
+        list->Dispatch(groups, 1, 1);
     }
 
     public void Timestamp(GpuTimer t, uint index)
@@ -104,7 +129,4 @@ public sealed unsafe class CommandList : IDisposable
         barrier.UAV.pResource = buffer.Native;
         _list.Get()->ResourceBarrier(1, &barrier);
     }
-
-    static double Pct(double[] sorted, double p) =>
-        sorted[Math.Clamp((int)Math.Ceiling(p * sorted.Length) - 1, 0, sorted.Length - 1)];
 }
