@@ -13,5 +13,5 @@ cbuffer Constants : register(b0) { uint N; uint NumGroups; };
 void main(uint3 id : SV_DispatchThreadID)
 {
     for (uint i = id.x; i < N; i += GROUP_SIZE * NumGroups)
-        C[id.x] = A[id.x] + B[id.x];
+        C[i.x] = A[i.x] + B[i.x];
 }
