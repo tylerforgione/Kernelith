@@ -1,3 +1,4 @@
+using System.Diagnostics;
 using System.Runtime.InteropServices;
 using System.Text;
 
@@ -16,6 +17,9 @@ public sealed unsafe class ShaderCompiler : IDisposable
     private ComPtr<IDxcUtils> _utils;
     private ComPtr<IDxcCompiler3> _compiler;
 
+    internal const string Flags = "-WX -Zi Qembed_debug";
+    public string Version { get; }
+
     public ShaderCompiler()
     {
         try
@@ -24,6 +28,10 @@ public sealed unsafe class ShaderCompiler : IDisposable
             Guid clsidDxcCompiler = CLSID_DxcCompiler;
             Check.ThrowIfFailed(DxcCreateInstance(&clsidDxcUtils, __uuidof<IDxcUtils>(), (void**)_utils.GetAddressOf()));
             Check.ThrowIfFailed(DxcCreateInstance(&clsidDxcCompiler, __uuidof<IDxcCompiler3>(), (void**)_compiler.GetAddressOf()));
+
+            string dll = Path.Combine(AppContext.BaseDirectory, "dxcompiler.dll");
+            Version = FileVersionInfo.GetVersionInfo(dll).FileVersion
+                ?? throw new InvalidOperationException($"{dll} has no file version; the shader cache can't key on it.");
         }
         catch
         {
