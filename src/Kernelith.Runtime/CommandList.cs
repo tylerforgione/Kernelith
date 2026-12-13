@@ -82,7 +82,7 @@ public sealed unsafe class CommandList : IDisposable
 
     public void DispatchVectorAdd(ComputeKernel k, GpuBuffer a, GpuBuffer b, GpuBuffer c, uint n, uint groupSize = 256)
     {
-        uint groups = Math.Min((n + 255) / 256, 65535u);
+        uint groups = Math.Min((n + groupSize - 1) / groupSize, 65535u);
 
         var list = _list.Get();
         list->SetComputeRootSignature(k.RootSignature);
@@ -95,17 +95,17 @@ public sealed unsafe class CommandList : IDisposable
         list->Dispatch(groups, 1, 1);
     }
 
-    public const uint ReduceGroupSize = 256;
     public const uint ReduceMaxGroups = 1024;
+    public const uint ReduceMaxThreads = 256 * 1024;   // replaces ReduceMaxGroups
 
-    public static uint ReduceGroupCount(uint n) =>
-        Math.Min((n + ReduceGroupSize - 1) / ReduceGroupSize, ReduceMaxGroups);
+    public static uint ReduceGroupCount(uint n, uint groupSize = 256) =>
+        Math.Min((n + groupSize - 1) / groupSize, ReduceMaxThreads / groupSize);
 
-    public void DispatchReduce(ComputeKernel k, GpuBuffer input, GpuBuffer partials, uint n)
+    public void DispatchReduce(ComputeKernel k, GpuBuffer input, GpuBuffer partials, uint n, uint groupSize = 256)
     {
         ArgumentOutOfRangeException.ThrowIfZero(n);
 
-        uint groups = ReduceGroupCount(n);
+        uint groups = ReduceGroupCount(n, groupSize);
         if (partials.SizeInBytes < groups * sizeof(float))
             throw new ArgumentException($"Partials needs {groups} floats, has {partials.SizeInBytes / 4}.", nameof(partials));
 

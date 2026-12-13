@@ -9,7 +9,7 @@ internal static class VectorAddBench
     public static bool Run(BenchContext ctx, CsvLog? csv, int n = 64 * 1024 * 1024, int groupSize = 256)
     {
         ulong bytes = (ulong)n * sizeof(float);
-        Console.WriteLine($"\nvector_add: N = {n:N0} ({bytes >> 20} MB per buffer)");
+        Console.WriteLine($"\nvector_add (gs: {groupSize}): N = {n:N0} ({bytes >> 20} MB per buffer)");
 
         var rng = new Random(42);
         var hostA = new float[n];

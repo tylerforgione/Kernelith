@@ -6,13 +6,13 @@ namespace Kernelith.Bench;
 
 internal static class ReduceBench
 {
-    public static bool Run(BenchContext ctx, CsvLog? csv, string shader, int n = 64 * 1024 * 1024)
+    public static bool Run(BenchContext ctx, CsvLog? csv, string shader, int n = 64 * 1024 * 1024, int groupSize = 256)
     {
         string shaderWithoutExt = Path.GetFileNameWithoutExtension(shader);
 
         ulong bytes = (ulong)n * sizeof(float);
-        uint groups = CommandList.ReduceGroupCount((uint)n);
-        Console.WriteLine($"\n{shaderWithoutExt}: N = {n:N0} ({bytes >> 20} MB), {groups} groups");
+        uint groups = CommandList.ReduceGroupCount((uint)n, (uint)groupSize);
+        Console.WriteLine($"\n{shaderWithoutExt} (gs {groupSize}): N = {n:N0} ({bytes >> 20} MB), {groups} groups");
 
         var rng = new Random(43);
         var host = new float[n];
@@ -24,7 +24,8 @@ internal static class ReduceBench
             absSum += Math.Abs(host[i]);
         }
 
-        using var kernel = ctx.LoadKernel(shader);
+        var defines = new Dictionary<string, string> { ["GROUP_SIZE"] = groupSize.ToString() };
+        using var kernel = ctx.LoadKernel(shader, defines);
         using var input = ctx.Upload(host);
         using var partials = new GpuBuffer(ctx.Device, (ulong)groups * sizeof(float), GpuMemory.Default);
 
@@ -34,7 +35,7 @@ internal static class ReduceBench
                 cmd.Transition(input, D3D12_RESOURCE_STATE_NON_PIXEL_SHADER_RESOURCE);
                 cmd.Transition(partials, D3D12_RESOURCE_STATE_UNORDERED_ACCESS);
             },
-            rep: cmd => cmd.DispatchReduce(kernel, input, partials, (uint)n),
+            rep: cmd => cmd.DispatchReduce(kernel, input, partials, (uint)n, (uint)groupSize),
             output: partials);
 
         double gpu = 0;
@@ -47,7 +48,7 @@ internal static class ReduceBench
         }
 
         Stats.From(ms).Print(shaderWithoutExt, bytes);
-        csv?.Append(shaderWithoutExt, n, (int)CommandList.ReduceGroupSize, ms, bytes);
+        csv?.Append(shaderWithoutExt, n, groupSize, ms, bytes);
         return true;
     }
 }

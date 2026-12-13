@@ -11,9 +11,14 @@ Setup.PrintDevice(device, debug);
 using var ctx = new BenchContext(device, warmup: 3, reps: 100);
 using var csv = device.DebugLayerEnabled ? null : CsvLog.Create(device);   // never log validation runs
 
-bool ok = VectorAddBench.Run(ctx, csv);
-ok &= ReduceBench.Run(ctx, csv, "reduce_sum.hlsl");
-ok &= ReduceBench.Run(ctx, csv, "reduce_sum_wave.hlsl");
+bool ok = true;
+
+int[] sizes = args.Contains("--sweep") ? [64, 128, 256, 512, 1024] : [256];
+foreach (int gs in sizes)
+{
+    ok &= VectorAddBench.Run(ctx, csv, groupSize: gs);
+    ok &= ReduceBench.Run(ctx, csv, "reduce_sum_wave.hlsl", groupSize: gs);
+}
 
 Setup.PrintMessages(device);
 if (csv is not null) Console.WriteLine($"\nwrote {csv.FilePath}");
