@@ -21,4 +21,12 @@ internal static class TestData
             if (e[i] != a[i])
                 Assert.Fail($"Pass {seed}: first mismatch at [{i}]: expected {expected[i]} (0x{e[i]:X8}), got {actual[i]} (0x{a[i]:X8})");
     }
+
+    public static float[] RandomIntFloats(int n, int seed, int min = -8, int max = 8)
+    {
+        var rnd = new Random(seed);
+        var a = new float[n];
+        for (int i = 0; i < n; i++) a[i] = rnd.Next(min, max + 1);
+        return a;
+    }
 }

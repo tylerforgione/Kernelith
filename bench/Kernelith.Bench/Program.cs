@@ -140,30 +140,32 @@ double min = sorted[0], med = Pct(0.5), p90 = Pct(0.9);
 Console.WriteLine($"vector_add  median {med:F4} ms ({Gbps(med):F1} GB/s)   " +
                   $"min {min:F4} ms ({Gbps(min):F1} GB/s)   p90 {p90:F4} ms ({Gbps(p90):F1} GB/s)");
 
-// CSV: one row per timed rep, invariant culture so decimals are always '.'
-static string FindRepoRoot()
+if (device.DebugLayerEnabled)
 {
-    for (var d = new DirectoryInfo(AppContext.BaseDirectory); d != null; d = d.Parent)
-        if (File.Exists(Path.Combine(d.FullName, "Kernelith.slnx"))) return d.FullName;
-    return Directory.GetCurrentDirectory();
+    // CSV: one row per timed rep, invariant culture so decimals are always '.'
+    static string FindRepoRoot()
+    {
+        for (var d = new DirectoryInfo(AppContext.BaseDirectory); d != null; d = d.Parent)
+            if (File.Exists(Path.Combine(d.FullName, "Kernelith.slnx"))) return d.FullName;
+        return Directory.GetCurrentDirectory();
+    }
+    var inv = CultureInfo.InvariantCulture;
+    var now = DateTime.UtcNow;
+    string dir = Path.Combine(FindRepoRoot(), "bench", "results");
+    Directory.CreateDirectory(dir);
+    string slug = Regex.Replace(chosen.Name, "[^A-Za-z0-9]+", "-").Trim('-');
+    string csvPath = Path.Combine(dir, $"{now:yyyyMMdd-HHmmss}-{slug}.csv");
+    using (var w = new StreamWriter(csvPath))
+    {
+        w.WriteLine("timestamp_utc,adapter,driver,agility,kernel,n,group_size,rep,gpu_ms,gbps");
+        for (int r = 0; r < Reps; r++)
+            w.WriteLine(string.Join(',',
+                now.ToString("o", inv), $"\"{chosen.Name}\"", chosen.DriverVersionString,
+                device.AgilitySdkVersion.ToString(inv), "vector_add", N.ToString(inv), GroupSize.ToString(inv),
+                r.ToString(inv), ms[r].ToString("F6", inv), Gbps(ms[r]).ToString("F2", inv)));
+    }
+    Console.WriteLine($"wrote {csvPath}");
 }
-var inv = CultureInfo.InvariantCulture;
-var now = DateTime.UtcNow;
-string dir = Path.Combine(FindRepoRoot(), "bench", "results");
-Directory.CreateDirectory(dir);
-string slug = Regex.Replace(chosen.Name, "[^A-Za-z0-9]+", "-").Trim('-');
-string csvPath = Path.Combine(dir, $"{now:yyyyMMdd-HHmmss}-{slug}.csv");
-using (var w = new StreamWriter(csvPath))
-{
-    w.WriteLine("timestamp_utc,adapter,driver,agility,kernel,n,group_size,rep,gpu_ms,gbps");
-    for (int r = 0; r < Reps; r++)
-        w.WriteLine(string.Join(',',
-            now.ToString("o", inv), $"\"{chosen.Name}\"", chosen.DriverVersionString,
-            device.AgilitySdkVersion.ToString(inv), "vector_add", N.ToString(inv), GroupSize.ToString(inv),
-            r.ToString(inv), ms[r].ToString("F6", inv), Gbps(ms[r]).ToString("F2", inv)));
-}
-Console.WriteLine($"wrote {csvPath}");
-
 string leftover = device.DrainMessages();
 if (leftover.Length > 0) Console.WriteLine($"\nDebug layer messages:\n{leftover}");
 return 0;

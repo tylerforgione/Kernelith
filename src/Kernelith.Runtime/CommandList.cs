@@ -103,6 +103,8 @@ public sealed unsafe class CommandList : IDisposable
 
     public void DispatchReduce(ComputeKernel k, GpuBuffer input, GpuBuffer partials, uint n)
     {
+        ArgumentOutOfRangeException.ThrowIfZero(n);
+
         uint groups = ReduceGroupCount(n);
         if (partials.SizeInBytes < groups * sizeof(float))
             throw new ArgumentException($"Partials needs {groups} floats, has {partials.SizeInBytes / 4}.", nameof(partials));
