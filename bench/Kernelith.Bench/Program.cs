@@ -12,7 +12,8 @@ using var ctx = new BenchContext(device, warmup: 3, reps: 100);
 using var csv = device.DebugLayerEnabled ? null : CsvLog.Create(device);   // never log validation runs
 
 bool ok = VectorAddBench.Run(ctx, csv);
-ok &= ReduceBench.Run(ctx, csv);
+ok &= ReduceBench.Run(ctx, csv, "reduce_sum.hlsl");
+ok &= ReduceBench.Run(ctx, csv, "reduce_sum_wave.hlsl");
 
 Setup.PrintMessages(device);
 if (csv is not null) Console.WriteLine($"\nwrote {csv.FilePath}");

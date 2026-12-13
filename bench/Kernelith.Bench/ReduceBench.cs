@@ -6,11 +6,13 @@ namespace Kernelith.Bench;
 
 internal static class ReduceBench
 {
-    public static bool Run(BenchContext ctx, CsvLog? csv, int n = 64 * 1024 * 1024)
+    public static bool Run(BenchContext ctx, CsvLog? csv, string shader, int n = 64 * 1024 * 1024)
     {
+        string shaderWithoutExt = Path.GetFileNameWithoutExtension(shader);
+
         ulong bytes = (ulong)n * sizeof(float);
         uint groups = CommandList.ReduceGroupCount((uint)n);
-        Console.WriteLine($"\nreduce_sum: N = {n:N0} ({bytes >> 20} MB), {groups} groups");
+        Console.WriteLine($"\n{shaderWithoutExt}: N = {n:N0} ({bytes >> 20} MB), {groups} groups");
 
         var rng = new Random(43);
         var host = new float[n];
@@ -22,7 +24,7 @@ internal static class ReduceBench
             absSum += Math.Abs(host[i]);
         }
 
-        using var kernel = ctx.LoadKernel("reduce_sum.hlsl");
+        using var kernel = ctx.LoadKernel(shader);
         using var input = ctx.Upload(host);
         using var partials = new GpuBuffer(ctx.Device, (ulong)groups * sizeof(float), GpuMemory.Default);
 
@@ -44,8 +46,8 @@ internal static class ReduceBench
             return false;
         }
 
-        Stats.From(ms).Print("reduce_sum", bytes);
-        csv?.Append("reduce_sum", n, (int)CommandList.ReduceGroupSize, ms, bytes);
+        Stats.From(ms).Print(shaderWithoutExt, bytes);
+        csv?.Append(shaderWithoutExt, n, (int)CommandList.ReduceGroupSize, ms, bytes);
         return true;
     }
 }

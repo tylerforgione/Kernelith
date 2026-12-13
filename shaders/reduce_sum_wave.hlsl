@@ -7,7 +7,7 @@ StructuredBuffer<float> In : register(t0);
 RWStructuredBuffer<float> Partials : register(u0);
 cbuffer Constants : register(b0) { uint N; uint NumGroups; }
 
-groupshared float s[GROUP_SIZE];
+groupshared float s[32]; // only holds 1 value per wave
 
 [RootSignature(RS)]
 [numthreads(GROUP_SIZE, 1, 1)]

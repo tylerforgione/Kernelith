@@ -12,7 +12,7 @@ internal readonly record struct Stats(double Median, double Min, double P90)
     }
 
     public void Print(string kernel, double bytesPerRep) =>
-        Console.WriteLine($"  {kernel,-11} median {Median:F4} ms ({Gbps(bytesPerRep, Median):F1} GB/s)   " +
+        Console.WriteLine($"  {kernel,-16} median {Median:F4} ms ({Gbps(bytesPerRep, Median):F1} GB/s)   " +
                           $"min {Min:F4} ms ({Gbps(bytesPerRep, Min):F1} GB/s)   " +
                           $"p90 {P90:F4} ms ({Gbps(bytesPerRep, P90):F1} GB/s)");
 }
