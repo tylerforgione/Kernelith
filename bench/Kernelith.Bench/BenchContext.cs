@@ -14,19 +14,29 @@ internal sealed class BenchContext : IDisposable
     private readonly CommandList _cmd;
     private readonly ShaderCompiler _compiler;
     private readonly GpuTimer _timer;
+    private readonly ShaderCache _cache;
 
     public BenchContext(GpuDevice device, int warmup, int reps)
     {
         Device = device; Warmup = warmup; Reps = reps;
         _cmd = new CommandList(device);
         _compiler = new ShaderCompiler();
+        string cacheDir = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "Kernelith", "ShaderCache");
+        _cache = new ShaderCache(_compiler, cacheDir);
         _timer = new GpuTimer(device, (uint)(2 * (warmup + reps)));
     }
 
     public ComputeKernel LoadKernel(string file, IReadOnlyDictionary<string, string>? defines = null)
     {
         string src = File.ReadAllText(Path.Combine(AppContext.BaseDirectory, "Shaders", file));
-        return new ComputeKernel(Device, _compiler.Compile(src, "main", "cs_6_5", defines, file));
+
+        int hitsBefore = _cache.Hits;
+        var sw = Stopwatch.StartNew();
+        byte[] dxil = _cache.GetOrCompile(src, "main", "cs_6_5", defines, file);
+        sw.Stop();
+
+        Console.WriteLine($"  {file}: {(_cache.Hits > hitsBefore ? "cache hit" : "compiled")} in {sw.Elapsed.TotalMilliseconds:F1} ms");
+        return new ComputeKernel(Device, dxil);
     }
 
     public GpuBuffer Upload(float[] data)

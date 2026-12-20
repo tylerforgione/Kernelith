@@ -17,7 +17,7 @@ public sealed unsafe class ShaderCompiler : IDisposable
     private ComPtr<IDxcUtils> _utils;
     private ComPtr<IDxcCompiler3> _compiler;
 
-    internal const string Flags = "-WX -Zi Qembed_debug";
+    internal const string Flags = "-WX -Zi -Qembed_debug";
     public string Version { get; }
 
     public ShaderCompiler()
@@ -49,7 +49,8 @@ public sealed unsafe class ShaderCompiler : IDisposable
         {
             var buf = new DxcBuffer { Ptr = pSrc, Size = (nuint)utf8.Length, Encoding = DXC_CP_UTF8 };
 
-            var args = new List<string> { sourceName, "-E", entrypoint, "-T", target, "-WX", "-Zi", "-Qembed_debug" };
+            var args = new List<string> { sourceName, "-E", entrypoint, "-T", target };
+            args.AddRange(Flags.Split(' '));
             if (defines != null) foreach (var (k, v) in defines) { args.Add("-D"); args.Add($"{k}={v}"); }
 
             var ptrs = new nint[args.Count];

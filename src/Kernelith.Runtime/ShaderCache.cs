@@ -50,7 +50,7 @@ public sealed class ShaderCache
         sb.Append(dxcVersion).Append('\0').Append(target).Append('\0').Append(entry).Append('\0').Append(sourceName).Append('\0').Append(ShaderCompiler.Flags).Append('\0');
         if (defines != null)
             foreach (var (k, v) in defines.OrderBy(d => d.Key, StringComparer.Ordinal))
-                sb.Append('k').Append('=').Append(v).Append('\0');
+                sb.Append(k).Append('=').Append(v).Append('\0');
         sb.Append(source);
         return Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(sb.ToString())));
     }

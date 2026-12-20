@@ -9,7 +9,7 @@ RWStructuredBuffer<float> C: register(u0);
 cbuffer Constants : register(b0) { uint N; uint NumGroups; };
 
 [RootSignature(RS)]
-[numthreads(256, 1, 1)]
+[numthreads(GROUP_SIZE, 1, 1)]
 void main(uint3 id : SV_DispatchThreadID)
 {
     for (uint i = id.x; i < N; i += GROUP_SIZE * NumGroups)

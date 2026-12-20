@@ -16,7 +16,8 @@ internal static class VectorAddBench
         var hostB = new float[n];
         for (int i = 0; i < n; i++) { hostA[i] = rng.NextSingle(); hostB[i] = rng.NextSingle(); }
 
-        using var kernel = ctx.LoadKernel("vector_add.hlsl");
+        var defines = new Dictionary<string, string> { ["GROUP_SIZE"] = groupSize.ToString() };
+        using var kernel = ctx.LoadKernel("vector_add.hlsl", defines);
         using var a = ctx.Upload(hostA);
         using var b = ctx.Upload(hostB);
         using var c = new GpuBuffer(ctx.Device, bytes, GpuMemory.Default);
