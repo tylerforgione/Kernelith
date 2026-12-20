@@ -42,9 +42,10 @@ internal static class Setup
         PrintMessages(device);
     }
 
-    public static void PrintMessages(GpuDevice device)
+    public static bool PrintMessages(GpuDevice device)
     {
         string m = device.DrainMessages();
         if (m.Length > 0) Console.WriteLine($"\nDebug layer messages:\n{m}");
+        return m.Length == 0;
     }
 }

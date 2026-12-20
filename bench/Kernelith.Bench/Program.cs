@@ -20,6 +20,6 @@ foreach (int gs in sizes)
     ok &= ReduceBench.Run(ctx, csv, "reduce_sum_wave.hlsl", groupSize: gs);
 }
 
-Setup.PrintMessages(device);
+ok &= Setup.PrintMessages(device);
 if (csv is not null) Console.WriteLine($"\nwrote {csv.FilePath}");
 return ok ? 0 : 2;
