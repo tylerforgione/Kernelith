@@ -38,4 +38,14 @@ public class ShaderCompilerTests
         Assert.Throws<ShaderCompilationException>(() => dxc.Compile(src, "main", "cs_6_5"));
         dxc.Compile(src, "main", "cs_6_5", new Dictionary<string, string> { ["FOO"] = "1" });  // must not throw
     }
+
+    [Fact]
+    public void Compile_WgHello_DoesNotThrow()
+    {
+        using var dxc = new ShaderCompiler();
+        byte[] dxil = dxc.Compile(Load("wg_hello.hlsl"), "", "lib_6_8", sourceName: "wg_hello.hlsl");
+
+        Assert.True(dxil.Length > 4);
+        Assert.Equal("DXBC"u8.ToArray(), dxil[..4]);
+    }
 }

@@ -49,7 +49,8 @@ public sealed unsafe class ShaderCompiler : IDisposable
         {
             var buf = new DxcBuffer { Ptr = pSrc, Size = (nuint)utf8.Length, Encoding = DXC_CP_UTF8 };
 
-            var args = new List<string> { sourceName, "-E", entrypoint, "-T", target };
+            var args = new List<string> { sourceName, "-T", target };
+            if (!string.IsNullOrEmpty(entrypoint)) { args.Add("-E"); args.Add(entrypoint); }
             args.AddRange(Flags.Split(' '));
             if (defines != null) foreach (var (k, v) in defines) { args.Add("-D"); args.Add($"{k}={v}"); }
 
