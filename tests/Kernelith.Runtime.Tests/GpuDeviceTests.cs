@@ -1,5 +1,3 @@
-using Kernelith.Runtime;
-
 using TerraFX.Interop.DirectX;
 using TerraFX.Interop.Windows;
 
@@ -15,7 +13,7 @@ public unsafe class GpuDeviceTests
     public void Device_CreatesCleanly()
     {
         using var device = new GpuDevice(TestGpu.Adapter, enableDebugLayer: true);
-        Assert.True(device.DebugLayerEnabled, "Install Windows 'Graphics Tools'");
+        Assert.SkipUnless(device.DebugLayerEnabled, "D3D12 debug layer unavailable");
         Assert.True(device.QueryFeatures().ShaderModel >= D3D_SHADER_MODEL.D3D_SHADER_MODEL_6_0);
         Assert.Equal(string.Empty, device.DrainMessages());
     }
@@ -24,6 +22,7 @@ public unsafe class GpuDeviceTests
     public void DebugLayer_ReportsInvalidCalls()
     {
         using var device = new GpuDevice(TestGpu.Adapter, enableDebugLayer: true);
+        Assert.SkipUnless(device.DebugLayerEnabled, "D3D12 debug layer unavailable");
 
         var heap = new D3D12_HEAP_PROPERTIES { Type = D3D12_HEAP_TYPE.D3D12_HEAP_TYPE_DEFAULT };
         var desc = new D3D12_RESOURCE_DESC
@@ -58,5 +57,14 @@ public unsafe class GpuDeviceTests
         Assert.Equal(2UL, device.LastSignaledValue);
         Assert.Equal(device.LastSignaledValue, device.CompletedFenceValue);
         Assert.Equal(string.Empty, device.DrainMessages());
+    }
+
+    [Fact]
+    public void WaitIdle_AfterDispose_Throws()
+    {
+        var device = new GpuDevice(TestGpu.Adapter, enableDebugLayer: true);
+        device.Dispose();
+        Assert.Throws<ObjectDisposedException>(() => device.WaitIdle());
+        device.Dispose();
     }
 }

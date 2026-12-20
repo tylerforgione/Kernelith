@@ -1,4 +1,3 @@
-// tests/Kernelith.Runtime.Tests/TestShaders.cs
 namespace Kernelith.Runtime.Tests;
 
 internal static class TestShaders

@@ -20,10 +20,16 @@ public sealed unsafe class GpuDevice : IDisposable
     public GpuAdapter Adapter { get; }
     public bool DebugLayerEnabled { get; }
     public uint AgilitySdkVersion => D3D12Runtime.AgilitySdkVersion;
-    internal ID3D12Device* Native => _device.Get();
+    internal ID3D12Device* Native
+    {
+        get { ObjectDisposedException.ThrowIf(_disposed, this); return _device.Get(); }
+    }
 
     private ComPtr<ID3D12CommandQueue> _queue;
-    internal ID3D12CommandQueue* Queue => _queue.Get();
+    internal ID3D12CommandQueue* Queue
+    {
+        get { ObjectDisposedException.ThrowIf(_disposed, this); return _queue.Get(); }
+    }
     private ComPtr<ID3D12Fence> _fence;
     private HANDLE _fenceEvent;
     private ulong _lastSignaled;
@@ -82,13 +88,13 @@ public sealed unsafe class GpuDevice : IDisposable
     public void Dispose()
     {
         if (_disposed) return;
-        _disposed = true;
         try
         {
-            if (Queue != null && _fence.Get() != null && _fenceEvent != HANDLE.NULL) WaitIdle();
+            if (_queue.Get() != null && _fence.Get() != null && _fenceEvent != HANDLE.NULL) WaitIdle();
         }
         finally
         {
+            _disposed = true;
             if (_fenceEvent != HANDLE.NULL)
             {
                 CloseHandle(_fenceEvent);
@@ -194,6 +200,7 @@ public sealed unsafe class GpuDevice : IDisposable
 
     public ulong Signal()
     {
+        ObjectDisposedException.ThrowIf(_disposed, this);
         ulong v = ++_lastSignaled;
         Check.ThrowIfFailed(Queue->Signal(_fence.Get(), v));
         return v;

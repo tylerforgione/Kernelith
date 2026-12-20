@@ -1,7 +1,5 @@
 using System.Runtime.InteropServices;
 
-using TerraFX.Interop.DirectX;
-
 using static Kernelith.Runtime.Tests.TestShaders;
 
 namespace Kernelith.Runtime.Tests;
@@ -31,7 +29,7 @@ public class ComputeKernelTests(GpuFixture gpu)
             """;
         byte[] dxil = dxc.Compile(src, "main", "cs_6_5");
 
-        Assert.ThrowsAny<Exception>(() => new ComputeKernel(gpu.Device, dxil));
+        Assert.Throws<COMException>(() => new ComputeKernel(gpu.Device, dxil));
         gpu.Device.DrainMessages();
     }
 }
