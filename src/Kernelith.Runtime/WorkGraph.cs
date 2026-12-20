@@ -25,6 +25,7 @@ public sealed unsafe class WorkGraph : IDisposable
     internal D3D12_PROGRAM_IDENTIFIER ProgramId { get; }
     internal uint Index { get; }
     internal GpuBuffer? BackingMemory => _backing;
+    internal bool BackingInitialized { get; set; }
 
     public WorkGraph(GpuDevice device, byte[] library, string programName = "Graph")
     {

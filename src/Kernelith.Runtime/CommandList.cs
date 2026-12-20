@@ -12,6 +12,7 @@ public sealed unsafe class CommandList : IDisposable
     private ComPtr<ID3D12CommandAllocator> _allocator;
     private ComPtr<ID3D12GraphicsCommandList> _list;
     private readonly HashSet<GpuBuffer> _touched = new();
+    private ComPtr<ID3D12GraphicsCommandList10> _list10;
 
     public CommandList(GpuDevice device)
     {
@@ -23,6 +24,7 @@ public sealed unsafe class CommandList : IDisposable
                                                                         __uuidof<ID3D12CommandAllocator>(), (void**)_allocator.GetAddressOf()));
             Check.ThrowIfFailed(_device.Native->CreateCommandList(0, D3D12_COMMAND_LIST_TYPE.D3D12_COMMAND_LIST_TYPE_COMPUTE, _allocator.Get(),
                                                                     null, __uuidof<ID3D12GraphicsCommandList>(), (void**)_list.GetAddressOf()));
+            _list.Get()->QueryInterface(__uuidof<ID3D12GraphicsCommandList10>(), (void**)_list10.GetAddressOf());
             Check.ThrowIfFailed(_list.Get()->Close()); // gets created open
         }
         catch
@@ -76,6 +78,7 @@ public sealed unsafe class CommandList : IDisposable
 
     public void Dispose()
     {
+        _list10.Dispose();
         _list.Dispose();
         _allocator.Dispose();
     }
@@ -95,7 +98,6 @@ public sealed unsafe class CommandList : IDisposable
         list->Dispatch(groups, 1, 1);
     }
 
-    public const uint ReduceMaxGroups = 1024;
     public const uint ReduceMaxThreads = 256 * 1024;   // replaces ReduceMaxGroups
 
     public static uint ReduceGroupCount(uint n, uint groupSize = 256) =>
@@ -130,5 +132,45 @@ public sealed unsafe class CommandList : IDisposable
         var barrier = new D3D12_RESOURCE_BARRIER { Type = D3D12_RESOURCE_BARRIER_TYPE.D3D12_RESOURCE_BARRIER_TYPE_UAV };
         barrier.UAV.pResource = buffer.Native;
         _list.Get()->ResourceBarrier(1, &barrier);
+    }
+
+    public void DispatchGraph<T>(WorkGraph graph, GpuBuffer uav, ReadOnlySpan<T> records, uint entrypointIndex = 0) where T : unmanaged
+    {
+        if (_list10.Get() == null)
+            throw new NotSupportedException("ID3D12GraphicsCommandList10 is not available on this runtime.");
+
+        if (graph.BackingMemory is { } backing)
+            Transition(backing, D3D12_RESOURCE_STATES.D3D12_RESOURCE_STATE_UNORDERED_ACCESS);
+        Transition(uav, D3D12_RESOURCE_STATES.D3D12_RESOURCE_STATE_UNORDERED_ACCESS);
+
+        var list = _list10.Get();
+        list->SetComputeRootSignature(graph.RootSignature);
+        list->SetComputeRootUnorderedAccessView(0, uav.GpuAddress);
+
+        var program = new D3D12_SET_PROGRAM_DESC { Type = D3D12_PROGRAM_TYPE.D3D12_PROGRAM_TYPE_WORK_GRAPH };
+
+        program.WorkGraph.ProgramIdentifier = graph.ProgramId;
+        program.WorkGraph.Flags = graph.BackingInitialized
+            ? D3D12_SET_WORK_GRAPH_FLAGS.D3D12_SET_WORK_GRAPH_FLAG_NONE
+            : D3D12_SET_WORK_GRAPH_FLAGS.D3D12_SET_WORK_GRAPH_FLAG_INITIALIZE;
+
+        if (graph.BackingMemory is { } mem)
+        {
+            program.WorkGraph.BackingMemory.StartAddress = mem.GpuAddress;
+            program.WorkGraph.BackingMemory.SizeInBytes = mem.SizeInBytes;
+        }
+        list->SetProgram(&program);
+        graph.BackingInitialized = true;
+
+        fixed (T* p = records)
+        {
+            var dispatch = new D3D12_DISPATCH_GRAPH_DESC { Mode = D3D12_DISPATCH_MODE.D3D12_DISPATCH_MODE_NODE_CPU_INPUT };
+            dispatch.NodeCPUInput.EntrypointIndex = entrypointIndex;
+            dispatch.NodeCPUInput.NumRecords = (uint)records.Length;
+            dispatch.NodeCPUInput.pRecords = p;
+            dispatch.NodeCPUInput.RecordStrideInBytes = (ulong)sizeof(T);
+
+            list->DispatchGraph(&dispatch);
+        }
     }
 }
