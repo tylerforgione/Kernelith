@@ -53,7 +53,7 @@ public sealed unsafe class WorkGraph : IDisposable
             HRESULT hr = D3D12SerializeVersionedRootSignature(&rsDesc, blob.GetAddressOf(), errors.GetAddressOf());
             if (hr.FAILED)
                 throw new COMException(errors.Get() != null ? new string((sbyte*)errors.Get()->GetBufferPointer()) : "root signature serialization failed", hr);
-            Check.ThrowIfFailed(device.Native->CreateRootSignature(0, blob.Get()->GetBufferPointer(), blob.Get()->GetBufferSize(), __uuidof<ID3D12RootSignature1>(), (void**)_rootSignature.GetAddressOf()));
+            Check.ThrowIfFailed(device.Native->CreateRootSignature(0, blob.Get()->GetBufferPointer(), blob.Get()->GetBufferSize(), __uuidof<ID3D12RootSignature>(), (void**)_rootSignature.GetAddressOf()));
 
             fixed (byte* pLib = library)
             fixed (char* pName = programName)
@@ -71,7 +71,7 @@ public sealed unsafe class WorkGraph : IDisposable
 
                 D3D12_STATE_SUBOBJECT* sub = stackalloc D3D12_STATE_SUBOBJECT[3];
                 sub[0] = new D3D12_STATE_SUBOBJECT { Type = D3D12_STATE_SUBOBJECT_TYPE_DXIL_LIBRARY, pDesc = &lib };
-                sub[1] = new D3D12_STATE_SUBOBJECT { Type = D3D12_STATE_SUBOBJECT_TYPE_LOCAL_ROOT_SIGNATURE, pDesc = &globalRs };
+                sub[1] = new D3D12_STATE_SUBOBJECT { Type = D3D12_STATE_SUBOBJECT_TYPE.D3D12_STATE_SUBOBJECT_TYPE_GLOBAL_ROOT_SIGNATURE, pDesc = &globalRs };
                 sub[2] = new D3D12_STATE_SUBOBJECT { Type = D3D12_STATE_SUBOBJECT_TYPE_WORK_GRAPH, pDesc = &graph };
 
                 var soDesc = new D3D12_STATE_OBJECT_DESC
@@ -112,6 +112,27 @@ public sealed unsafe class WorkGraph : IDisposable
     {
         fixed (char* pNode = nodeName)
             return _props.Get()->GetNodeIndex(Index, new D3D12_NODE_ID { Name = pNode, ArrayIndex = arrayIndex });
+    }
+
+    internal string Describe()
+    {
+        var p = _props.Get();
+        var sb = new System.Text.StringBuilder();
+        sb.AppendLine($"graphs: {p->GetNumWorkGraphs()}, index: {Index}, program: {new string(p->GetProgramName(Index))}");
+        sb.AppendLine($"nodes: {p->GetNumNodes(Index)}, entrypoints: {p->GetNumEntrypoints(Index)}");
+        uint nodes = p->GetNumNodes(Index);
+        for (uint i = 0; i < nodes; i++)
+        {
+            D3D12_NODE_ID id = p->GetNodeID(Index, i);
+            sb.AppendLine($"node {i}: '{new string(id.Name)}' [{id.ArrayIndex}]");
+        }
+        uint entries = p->GetNumEntrypoints(Index);
+        for (uint i = 0; i < entries; i++)
+        {
+            D3D12_NODE_ID id = p->GetEntrypointID(Index, i);
+            sb.AppendLine($"entrypoint {i}: '{new string(id.Name)}' [{id.ArrayIndex}]");
+        }
+        return sb.ToString();
     }
 
     public void Dispose()
