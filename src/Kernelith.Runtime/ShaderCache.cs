@@ -36,7 +36,7 @@ public sealed class ShaderCache
         Misses++;
 
         byte[] compiledBytes = _compiler.Compile(source, entry, target, defines, sourceName);
-        string tmpPath = Path.Combine(_directory, $"{key}.{Environment.ProcessId}.tmp");
+        string tmpPath = Path.Combine(_directory, $"{key}.{Guid.NewGuid():N}.tmp");
 
         File.WriteAllBytes(tmpPath, compiledBytes);
         File.Move(tmpPath, path, overwrite: true);

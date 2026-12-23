@@ -7,7 +7,7 @@ StructuredBuffer<float> In : register(t0);
 RWStructuredBuffer<float> Partials : register(u0);
 cbuffer Constants : register(b0) { uint N; uint NumGroups; }
 
-groupshared float s[32]; // only holds 1 value per wave
+groupshared float s[GROUP_SIZE / 4]; // minimum allowed by d3d12 is 4
 
 [RootSignature(RS)]
 [numthreads(GROUP_SIZE, 1, 1)]
@@ -35,7 +35,8 @@ void main (uint3 gid : SV_GroupID, uint3 gtid : SV_GroupThreadID)
 
     if (waveId == 0)
     {
-        float v = (t < numWaves) ? s[t] : 0.0f;
+        float v = 0.0f;
+        for (uint j = t; j < numWaves; j += lanes) v += s[j];
         float groupTotal = WaveActiveSum(v);
         if (t == 0) Partials[gid.x] = groupTotal;
     }

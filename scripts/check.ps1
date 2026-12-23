@@ -1,6 +1,6 @@
 param(
     [string]$Adapter,
-    [string]$Sweep
+    [switch]$Sweep
 )
 
 $root = Split-Path -Parent $PSScriptRoot

@@ -112,7 +112,7 @@ public sealed unsafe class WorkGraph : IDisposable
     public uint EntrypointIndex(string nodeName, uint arrayIndex = 0)
     {
         fixed (char* pNode = nodeName)
-            return _props.Get()->GetNodeIndex(Index, new D3D12_NODE_ID { Name = pNode, ArrayIndex = arrayIndex });
+            return _props.Get()->GetEntrypointIndex(Index, new D3D12_NODE_ID { Name = pNode, ArrayIndex = arrayIndex });
     }
 
     internal string Describe()
@@ -138,6 +138,7 @@ public sealed unsafe class WorkGraph : IDisposable
 
     public void Dispose()
     {
+        _backing?.Dispose();
         _props.Dispose();
         _stateObject.Dispose();
         _rootSignature.Dispose();

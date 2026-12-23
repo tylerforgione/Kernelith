@@ -34,7 +34,7 @@ public sealed unsafe class CommandList : IDisposable
         }
     }
 
-    public void Begin() { Check.ThrowIfFailed(_allocator.Get()->Reset()); _list.Get()->Reset(_allocator.Get(), null); }
+    public void Begin() { Check.ThrowIfFailed(_allocator.Get()->Reset()); Check.ThrowIfFailed(_list.Get()->Reset(_allocator.Get(), null)); }
 
     public void Transition(GpuBuffer buf, D3D12_RESOURCE_STATES to)
     {
