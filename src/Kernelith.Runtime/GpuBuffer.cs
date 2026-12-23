@@ -34,7 +34,7 @@ public sealed unsafe class GpuBuffer : IDisposable
         };
 
         ArgumentOutOfRangeException.ThrowIfZero(sizeInBytes);
-        sizeInBytes = (sizeInBytes + 3) & ~3UL; // 4-bit alignment
+        sizeInBytes = (sizeInBytes + 3) & ~3UL; // 4-byte alignment
 
         var desc = new D3D12_RESOURCE_DESC
         {
