@@ -3,9 +3,12 @@
     <Project Path="bench/Kernelith.Bench/Kernelith.Bench.csproj" />
   </Folder>
   <Folder Name="/src/">
+    <Project Path="src/Kernelith.Generator/Kernelith.Generator.csproj" />
     <Project Path="src/Kernelith.Runtime/Kernelith.Runtime.csproj" />
+    <Project Path="src/Kernelith/Kernelith.csproj" />
   </Folder>
   <Folder Name="/tests/">
+    <Project Path="tests/Kernelith.Generator.Tests/Kernelith.Generator.Tests.csproj" />
     <Project Path="tests/Kernelith.Runtime.Tests/Kernelith.Runtime.Tests.csproj" />
   </Folder>
 </Solution>
