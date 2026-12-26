@@ -7,6 +7,7 @@ if (chosen is null) return 1;
 
 using var device = new GpuDevice(chosen, enableDebugLayer: debug);
 Setup.PrintDevice(device, debug);
+if (args.Contains("--pix")) return GraphCapture.Run(device) ? 0 : 2;
 
 using var ctx = new BenchContext(device, warmup: 3, reps: 100);
 using var csv = device.DebugLayerEnabled ? null : CsvLog.Create(device);   // never log validation runs

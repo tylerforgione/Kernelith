@@ -1,7 +1,6 @@
 <!-- Directory.Build.targets (repo root, next to Directory.Build.props) -->
 <Project>
   <PropertyGroup>
-    <DxcVersion>1.9.2609.5</DxcVersion>
     <DxcBinDir>$(NuGetPackageRoot)microsoft.direct3d.dxc\$(DxcVersion)\build\native\bin\x64\</DxcBinDir>
   </PropertyGroup>
 
@@ -15,7 +14,6 @@
   </Target>
 
   <PropertyGroup>
-    <AgilityVersion>1.621.0</AgilityVersion>
   <AgilityBinDir>$(NuGetPackageRoot)microsoft.direct3d.d3d12\$(AgilityVersion)\build\native\bin\x64\</AgilityBinDir>
   </PropertyGroup>
   <ItemGroup Condition="Exists('$(AgilityBinDir)D3D12Core.dll')">
